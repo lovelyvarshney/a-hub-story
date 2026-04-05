@@ -1,0 +1,716 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  #sf * { box-sizing: border-box; margin: 0; padding: 0; }
+  #sf { font-family: system-ui, sans-serif; background: #070c18; color: #e2e8f0; min-height: 500px; border-radius: 12px; overflow: hidden; }
+  #sf input { background: #070c18; border: 1px solid #1e2d4a; border-radius: 10px; padding: 11px 14px; font-family: monospace; font-size: 13px; color: #e2e8f0; outline: none; width: 100%; transition: border-color 0.2s; }
+  #sf input:focus { border-color: #f59e0b; }
+  #sf button { cursor: pointer; transition: opacity 0.15s; }
+  #sf button:hover { opacity: 0.88; }
+  #sf button:active { transform: scale(0.98); }
+  #sf pre { margin: 0; }
+  #sf ::-webkit-scrollbar { width: 3px; }
+  #sf ::-webkit-scrollbar-thumb { background: #1e2d4a; border-radius: 2px; }
+  .sf-toast { position: fixed; bottom: 20px; right: 20px; padding: 10px 18px; border-radius: 10px; font-family: monospace; font-size: 11px; font-weight: 600; z-index: 999; box-shadow: 0 8px 32px rgba(0,0,0,0.5); pointer-events: none; }
+  @keyframes scannerLine {
+    0%, 100% { top: 0%; }
+    50% { top: 100%; }
+  }
+  .sf-scanner-beam {
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #ef4444, transparent);
+    animation: scannerLine 2s ease-in-out infinite;
+    box-shadow: 0 0 8px #ef4444;
+  }
+  @media (max-width: 1440px) {
+    #sf-main { gap: 16px !important; }
+    #sf-main > div { flex: 1 !important; }
+  }
+  @media (max-width: 1024px) {
+    #sf-main { flex-direction: column !important; }
+    #sf-main > div { width: 100% !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="sf">
+  <!-- HEADER -->
+  <div id="sf-header" style="border-bottom:1px solid #1e2d4a;background:rgba(7,12,24,0.96);padding:0 20px;height:52px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:50;">
+    <div style="display:flex;align-items:baseline;gap:10px;">
+      <span style="font-weight:800;font-size:18px;letter-spacing:4px;text-transform:uppercase;"><span style="color:#f59e0b">SHIP</span>LV-FLOW</span>
+      <span style="font-family:monospace;font-size:9px;color:#475569;">Lovely Varshney Logistics Simulator</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span id="sf-order-count" style="font-family:monospace;font-size:10px;color:#475569;"></span>
+      <button onclick="toggleDemo()" style="display:flex;align-items:center;gap:7px;background:none;border:none;padding:0;">
+        <div id="sf-toggle" style="width:36px;height:20px;border-radius:10px;position:relative;background:#78350f;transition:background 0.3s;">
+          <div id="sf-knob" style="position:absolute;top:2px;left:18px;width:16px;height:16px;border-radius:50%;background:#f59e0b;transition:all 0.3s;"></div>
+        </div>
+        <span id="sf-demo-label" style="font-family:monospace;font-size:9px;letter-spacing:2px;color:#f59e0b;">DEMO</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div id="sf-main" style="display:flex;gap:24px;padding:36px 24px 60px;min-height:calc(100vh - 52px);">
+    
+    <!-- LEFT SIDE - MID-MILE -->
+    <div style="flex:1;min-width:0;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;">
+        <div>
+          <p style="font-family:monospace;font-size:9px;color:#475569;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px;">Mid-Mile</p>
+          <h2 id="sf-mm-title" style="font-size:38px;font-weight:900;text-transform:uppercase;letter-spacing:-1px;color:#f1f5f9;line-height:1;">Orders <span style="color:#f59e0b;">(0)</span></h2>
+        </div>
+      </div>
+
+      <!-- MM Form -->
+      <div id="sf-mm-form" style="background:#0d1628;border:1px solid #1e2d4a;border-radius:18px;padding:28px;margin-bottom:24px;">
+        <h3 style="font-size:16px;font-weight:700;color:#f59e0b;letter-spacing:2px;text-transform:uppercase;margin-bottom:20px;">+ Create Mid-Mile Order</h3>
+        <div style="display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:16px;">
+          <div>
+            <label style="font-family:monospace;font-size:9px;color:#475569;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:8px;">📦 Custom Order Number (Optional)</label>
+            <input id="sf-mm-onum" placeholder="e.g. ORD-2026-001 (leave empty to auto-generate)" onkeydown="if(event.key==='Enter')createMMOrder()">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+          <div>
+            <label style="font-family:monospace;font-size:9px;color:#475569;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:8px;">📍 Origin Pincode</label>
+            <input id="sf-mm-opin" placeholder="e.g. 110001" onkeydown="if(event.key==='Enter')createMMOrder()">
+          </div>
+          <div>
+            <label style="font-family:monospace;font-size:9px;color:#475569;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:8px;">🎯 Destination Pincode</label>
+            <input id="sf-mm-dpin" placeholder="e.g. 400001" onkeydown="if(event.key==='Enter')createMMOrder()">
+          </div>
+        </div>
+        <button onclick="createMMOrder()" style="width:100%;background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;padding:14px;border-radius:10px;border:none;font-weight:900;font-size:14px;letter-spacing:3px;text-transform:uppercase;box-shadow:0 4px 24px rgba(245,158,11,0.22);">Generate Order →</button>
+      </div>
+
+      <!-- MM Orders List -->
+      <div id="sf-mm-cards"></div>
+    </div>
+
+    <!-- RIGHT SIDE - LAST-MILE -->
+    <div style="flex:1;min-width:0;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;">
+        <div>
+          <p style="font-family:monospace;font-size:9px;color:#475569;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px;">Last-Mile</p>
+          <h2 id="sf-lm-title" style="font-size:38px;font-weight:900;text-transform:uppercase;letter-spacing:-1px;color:#f1f5f9;line-height:1;">Orders <span style="color:#22c55e;">(0)</span></h2>
+        </div>
+      </div>
+
+      <!-- LM Form -->
+      <div id="sf-lm-form" style="background:#0d1628;border:1px solid #1e2d4a;border-radius:18px;padding:28px;margin-bottom:24px;">
+        <h3 style="font-size:16px;font-weight:700;color:#22c55e;letter-spacing:2px;text-transform:uppercase;margin-bottom:20px;">+ Create Last-Mile Order</h3>
+        <div style="display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:16px;">
+          <div>
+            <label style="font-family:monospace;font-size:9px;color:#475569;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:8px;">🔗 Mid-Mile Order Number (Optional)</label>
+            <input id="sf-lm-ref" placeholder="Paste mid-mile order number to auto-fill details" onkeydown="if(event.key==='Enter')createLMOrder()">
+            <!-- <p style="font-family:monospace;font-size:9px;color:#475569;margin-top:6px;">Leave empty to create a new order with random details</p> -->
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+          <div>
+            <label style="font-family:monospace;font-size:9px;color:#475569;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:8px;">📍 Origin Pincode</label>
+            <input id="sf-lm-opin" placeholder="e.g. 110001" onkeydown="if(event.key==='Enter')createLMOrder()">
+          </div>
+          <div>
+            <label style="font-family:monospace;font-size:9px;color:#475569;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:8px;">🎯 Destination Pincode</label>
+            <input id="sf-lm-dpin" placeholder="e.g. 400001" onkeydown="if(event.key==='Enter')createLMOrder()">
+          </div>
+        </div>
+        <button onclick="createLMOrder()" style="width:100%;background:linear-gradient(135deg,#22c55e,#16a34a);color:#000;padding:14px;border-radius:10px;border:none;font-weight:900;font-size:14px;letter-spacing:3px;text-transform:uppercase;box-shadow:0 4px 24px rgba(34,197,94,0.22);">Generate Order →</button>
+      </div>
+
+      <!-- LM Orders List -->
+      <div id="sf-lm-cards"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SCAN MODAL -->
+<div id="sf-scan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);align-items:center;justify-content:center;z-index:1000;">
+  <div style="background:#0f1628;border:2px solid #22c55e;border-radius:16px;padding:0;max-width:420px;width:90%;overflow:hidden;box-shadow:0 0 24px rgba(34,197,94,0.2);">
+    <!-- Scanner Animation Top -->
+    <div style="background:linear-gradient(135deg,#0a0f1a,#0f1628);padding:20px;border-bottom:1px solid #1e2d4a;position:relative;height:120px;display:flex;align-items:center;justify-content:center;">
+      <div style="position:relative;width:100%;height:80px;border:2px dashed #ef4444;border-radius:8px;background:rgba(239,68,68,0.05);display:flex;align-items:center;justify-content:center;">
+        <div class="sf-scanner-beam"></div>
+        <svg style="position:relative;z-index:1;width:80px;height:80px;" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <!-- Barcode bars -->
+          <rect x="15" y="20" width="3" height="50" fill="#ef4444"/>
+          <rect x="22" y="20" width="2" height="50" fill="#ef4444"/>
+          <rect x="28" y="20" width="4" height="50" fill="#ef4444"/>
+          <rect x="36" y="20" width="2" height="50" fill="#ef4444"/>
+          <rect x="42" y="20" width="3" height="50" fill="#ef4444"/>
+          <rect x="49" y="20" width="2" height="50" fill="#ef4444"/>
+          <rect x="55" y="20" width="4" height="50" fill="#ef4444"/>
+          <rect x="63" y="20" width="2" height="50" fill="#ef4444"/>
+          <rect x="69" y="20" width="3" height="50" fill="#ef4444"/>
+          <rect x="76" y="20" width="2" height="50" fill="#ef4444"/>
+          <rect x="82" y="20" width="3" height="50" fill="#ef4444"/>
+          <!-- Number below barcode -->
+          <text x="50" y="82" font-size="10" text-anchor="middle" fill="#ef4444" font-family="monospace" font-weight="bold">123456</text>
+        </svg>
+      </div>
+    </div>
+    
+    <!-- Modal Content -->
+    <div style="padding:28px;">
+      <div id="sf-modal-title" style="font-size:18px;font-weight:700;color:#22c55e;margin-bottom:6px;"></div>
+      <p id="sf-modal-ref" style="font-family:monospace;font-size:11px;color:#60a5fa;margin-bottom:20px;background:rgba(96,165,250,0.08);padding:8px 12px;border-radius:6px;border-left:2px solid #60a5fa;"></p>
+      
+      <div style="margin-bottom:20px;">
+        <label style="font-family:monospace;font-size:10px;color:#a0aec0;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:12px;font-weight:600;">🏢 Facility Code</label>
+        <input id="sf-scan-hub" placeholder="Enter the facility code." style="color: wheat; margin-bottom:16px;background:#050810;border:2px solid #1e2d4a;font-size:14px;padding:12px 14px;" onkeydown="if(event.key==='Enter')confirmScan()">
+        <p style="font-family:monospace;font-size:9px;color:#475569;margin-bottom:0;">Valid codes: DEL • BOM • BLR • HYD • CCU • CHD • PUN • AHM • JAI • LKO</p>
+      </div>
+      
+      <div style="display:flex;gap:12px;">
+        <button onclick="closeScanModal()" style="flex:1;background:#1e2d4a;border:none;color:#e2e8f0;padding:12px;border-radius:10px;font-weight:600;cursor:pointer;font-size:13px;transition:all 0.2s;">Cancel</button>
+        <button onclick="confirmScan()" style="flex:1;background:linear-gradient(135deg,#22c55e,#16a34a);border:none;color:#000;padding:12px;border-radius:10px;font-weight:700;cursor:pointer;letter-spacing:1px;font-size:13px;transition:all 0.2s;box-shadow:0 4px 12px rgba(34,197,94,0.2);">✓ Scan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="sf-toast" class="sf-toast" style="display:none;"></div>
+
+<script>
+  const HUBS = ["DEL","BOM","BLR","HYD","CCU","CHD","PUN","AHM","JAI","LKO"];
+  const CITIES = ["Delhi","Mumbai","Bangalore","Hyderabad","Kolkata","Chandigarh","Pune","Ahmedabad","Jaipur","Lucknow"];
+
+  const pick = a => a[Math.floor(Math.random()*a.length)];
+  const newRef = () => "AM"+String(Math.floor(Math.random()*9e8+1e8));
+  const randW = () => Math.floor(Math.random()*450+50);
+  const nowISO = () => new Date().toISOString();
+
+  let mmOrders = [], lmOrders = [], demoMode = true;
+  let scanState = { type: null, orderId: null, orderType: null };
+  
+  // LocalStorage helper functions
+  function saveMMOrderToStorage(payload) {
+    const key = `mm_order_${payload.orderNumber}`;
+    localStorage.setItem(key, JSON.stringify(payload));
+    showToast(`✓ Order stored: ${payload.orderNumber}`);
+  }
+  
+  function getMMOrderFromStorage(orderNumber) {
+    const key = `mm_order_${orderNumber}`;
+    const stored = localStorage.getItem(key);
+    return stored ? JSON.parse(stored) : null;
+  }
+
+  function genPayload(oPin, dPin) {
+    const ref = newRef();
+    return {
+      orderNumber: ref,
+      referenceNumber: ref,
+      origin: { facilityCode: pick(HUBS), city: pick(CITIES) },
+      destination: { facilityCode: pick(HUBS), city: pick(CITIES) },
+      timestamps: {
+        shipByDate: new Date().toISOString().split('T')[0],
+        deliveryDate: new Date(Date.now() + 86400000).toISOString().split('T')[0]
+      },
+      shipmentDetails: { totalWeight: randW(), unit: "LB" }
+    };
+  }
+
+  function showToast(msg, type='success') {
+    const t = document.getElementById('sf-toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    t.style.background = type==='error' ? '#ef4444' : type==='warning' ? '#f59e0b' : '#22c55e';
+    t.style.color = type==='error' ? '#fff' : type==='warning' ? '#000' : '#052e16';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(()=>t.style.display='none', 4000);
+  }
+
+  function toggleDemo() {
+    demoMode = !demoMode;
+    document.getElementById('sf-knob').style.left = demoMode ? '18px' : '2px';
+    document.getElementById('sf-toggle').style.background = demoMode ? '#78350f' : '#1e2d4a';
+    document.getElementById('sf-knob').style.background = demoMode ? '#f59e0b' : '#475569';
+    document.getElementById('sf-demo-label').style.color = demoMode ? '#f59e0b' : '#475569';
+    showToast(demoMode ? '✓ Demo Mode ON (no API calls)' : '✓ Live Mode ON (API calls enabled)');
+  }
+
+  function createMMOrder() {
+    const customOrderNum = document.getElementById('sf-mm-onum').value.trim();
+    const oPin = document.getElementById('sf-mm-opin').value.trim();
+    const dPin = document.getElementById('sf-mm-dpin').value.trim();
+    
+    if (!oPin && !dPin) {
+      submitMMOrder(customOrderNum || null, randomPin(), randomPin());
+    } else if (oPin && dPin) {
+      submitMMOrder(customOrderNum || null, oPin, dPin);
+      document.getElementById('sf-mm-onum').value = '';
+      document.getElementById('sf-mm-opin').value = '';
+      document.getElementById('sf-mm-dpin').value = '';
+    } else {
+      showToast('Enter both pincodes or leave both empty', 'error');
+      return;
+    }
+  }
+
+  function submitMMOrder(customOrderNum, oPin, dPin) {
+    // Use custom order number if provided, otherwise generate
+    const orderNum = customOrderNum || newRef();
+    const payload = genPayload(oPin, dPin);
+    payload.orderNumber = orderNum;
+    payload.referenceNumber = orderNum;
+    
+    // Save to localStorage
+    saveMMOrderToStorage(payload);
+    
+    if (demoMode) {
+      // Demo mode: add order immediately
+      mmOrders.push({ id: Date.now(), payload, status: 'in-transit', showJson: false, syncClicks: 0 });
+      showToast('✓ Mid-Mile order generated (Demo)');
+      renderMM();
+    } else {
+      // Live mode: call API first, only add to UI if successful
+      showToast('📤 Calling API...', 'warning');
+      
+      fetch('https://lvworkflow.app.n8n.cloud/webhook/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success || data.message?.includes('successful')) {
+          // Only add to UI after successful API call
+          mmOrders.push({ id: Date.now(), payload, status: 'in-transit', showJson: false, syncClicks: 0 });
+          showToast('✓ MM Order created successfully via API');
+          renderMM();
+        } else {
+          showToast(`API Error: ${data.message || 'Unknown error'}`, 'error');
+        }
+      })
+      .catch(err => {
+        showToast(`⚠️ CORS/Network Error: ${err.message}`, 'error');
+      });
+    }
+  }
+
+  function createLMOrder() {
+    const refNum = document.getElementById('sf-lm-ref').value.trim();
+    const oPin = document.getElementById('sf-lm-opin').value.trim();
+    const dPin = document.getElementById('sf-lm-dpin').value.trim();
+    
+    // If reference number is provided, try to fetch from localStorage
+    if (refNum) {
+      const storedPayload = getMMOrderFromStorage(refNum);
+      if (storedPayload) {
+        // Use stored payload from mid-mile order - skip scanning, go straight to created
+        const lmOrder = {
+          id: Date.now(),
+          payload: { ...storedPayload },
+          status: 'created',
+          showJson: false,
+          sourceType: 'from-mm-paste',
+          isNew: false
+        };
+        lmOrders.push(lmOrder);
+        document.getElementById('sf-lm-ref').value = '';
+        document.getElementById('sf-lm-opin').value = '';
+        document.getElementById('sf-lm-dpin').value = '';
+        showToast(`✓ Last-Mile order created from MM: ${refNum} (ready to deliver)`);
+        renderLM();
+        
+        // Send API request to create LM order
+        submitLMOrder(lmOrder.id);
+        return;
+      } else {
+        showToast(`⚠️ Order ${refNum} not found in storage. Creating new order instead.`, 'warning');
+      }
+    }
+    
+    // Create new order with provided or random pincodes
+    if (!oPin && !dPin) {
+      const payload = genPayload(randomPin(), randomPin());
+      const lmOrder = {
+        id: Date.now(),
+        payload: payload,
+        status: 'draft',
+        showJson: false,
+        sourceType: 'direct-lm',
+        isNew: false
+      };
+      lmOrders.push(lmOrder);
+      document.getElementById('sf-lm-ref').value = '';
+      showToast('✓ Last-Mile order generated (ready to scan)');
+      renderLM();
+    } else if (oPin && dPin) {
+      const payload = genPayload(oPin, dPin);
+      const lmOrder = {
+        id: Date.now(),
+        payload: payload,
+        status: 'draft',
+        showJson: false,
+        sourceType: 'direct-lm',
+        isNew: false
+      };
+      lmOrders.push(lmOrder);
+      document.getElementById('sf-lm-ref').value = '';
+      document.getElementById('sf-lm-opin').value = '';
+      document.getElementById('sf-lm-dpin').value = '';
+      showToast('✓ Last-Mile order created (ready to scan)');
+      renderLM();
+    } else {
+      showToast('Enter both pincodes or leave both empty, or provide mid-mile order number', 'error');
+      return;
+    }
+  }
+
+  function randomPin() {
+    return String(Math.floor(Math.random()*9e4+1e4));
+  }
+
+  function openScanModal(type, orderId, orderType) {
+    scanState = { type, orderId, orderType };
+    const order = orderType === 'mm' ? mmOrders.find(o => o.id === orderId) : lmOrders.find(o => o.id === orderId);
+    const ref = order.payload.referenceNumber;
+    
+    document.getElementById('sf-modal-title').textContent = type === 'mm-scan' ? '🚚 Mid-Mile Scan' : '🛵 Last-Mile Scan';
+    document.getElementById('sf-modal-ref').textContent = `Reference: ${ref}`;
+    document.getElementById('sf-scan-hub').value = '';
+    document.getElementById('sf-scan-modal').style.display = 'flex';
+    setTimeout(() => document.getElementById('sf-scan-hub').focus(), 100);
+  }
+
+  function closeScanModal() {
+    document.getElementById('sf-scan-modal').style.display = 'none';
+    scanState = { type: null, orderId: null, orderType: null };
+  }
+
+  function confirmScan() {
+    const hubCode = document.getElementById('sf-scan-hub').value.trim();
+    if (!hubCode) {
+      showToast('Enter hub/center code', 'error');
+      return;
+    }
+
+    const { type, orderId, orderType } = scanState;
+    const order = orderType === 'mm' ? mmOrders.find(o => o.id === orderId) : lmOrders.find(o => o.id === orderId);
+    
+    // Validate that scanned hub matches destination facility code
+    const destinationFacility = order.payload.destination.facilityCode;
+    if (hubCode.toUpperCase() !== destinationFacility.toUpperCase()) {
+      showToast('Package/Bag scanned incorrect center', 'error');
+      closeScanModal();
+      
+      // If LM scan failed, handle RTO logic
+      if (type === 'lm-scan') {
+        handleLMScanFailure(order);
+        renderMM();
+        renderLM();
+      }
+      return;
+    }
+    
+    if (demoMode) {
+      if (type === 'mm-scan') {
+        order.status = 'reachedAtHub';
+        order.syncClicks = 0;
+        showToast(`✓ MM Order reached at hub`);
+        
+        // Copy to LM side
+        const lmOrder = {
+          id: Date.now(),
+          payload: { ...order.payload },
+          status: 'draft',
+          showJson: false,
+          sourceType: 'from-mm-scan',
+          isNew: false
+        };
+        lmOrders.push(lmOrder);
+        showToast(`↔️ Order transferred to Last-Mile`);
+      } else if (type === 'lm-scan') {
+        order.status = 'scanned';
+        showToast(`✓ LM Order scanned at ${hubCode}`);
+        
+        // Update corresponding MM order status to 'closed'
+        const refNumber = order.payload.referenceNumber;
+        const mmOrder = mmOrders.find(o => o.payload.referenceNumber === refNumber);
+        if (mmOrder) {
+          mmOrder.status = 'closed';
+          showToast(`📋 Mid-Mile order closed`);
+        }
+      }
+      closeScanModal();
+      renderMM();
+      renderLM();
+    } else {
+      const isMMScan = type === 'mm-scan';
+      const endpoint = isMMScan 
+        ? 'https://lvworkflow.app.n8n.cloud/webhook/mid-mile-scan'
+        : 'https://lvworkflow.app.n8n.cloud/webhook/last-mile-scan';
+      
+      const payload = {
+        referenceNumber: order.payload.referenceNumber,
+        scan_valid: true,
+        hub_id: hubCode,
+        scanned_at: nowISO(),
+        scanner_id: "SCANNER_001"
+      };
+
+      fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success || data.message?.includes('successful')) {
+          if (type === 'mm-scan') {
+            order.status = 'reachedAtHub';
+            order.syncClicks = 0;
+            showToast(`✓ MM Order reached at hub successfully`);
+            
+            // Transfer to LM
+            const lmOrder = {
+              id: Date.now(),
+              payload: { ...order.payload },
+              status: 'draft',
+              showJson: false,
+              sourceType: 'from-mm-scan',
+              isNew: false
+            };
+            lmOrders.push(lmOrder);
+            showToast(`↔️ Order transferred to Last-Mile`);
+          } else if (type === 'lm-scan') {
+            order.status = 'scanned';
+            showToast(`✓ LM Order scanned successfully at ${hubCode}`);
+            
+            // Update corresponding MM order status to 'closed'
+            const refNumber = order.payload.referenceNumber;
+            const mmOrder = mmOrders.find(o => o.payload.referenceNumber === refNumber);
+            if (mmOrder) {
+              mmOrder.status = 'closed';
+              showToast(`📋 Mid-Mile order closed`);
+            }
+          }
+        } else {
+          showToast(data.message || 'Scan validation failed', 'error');
+          // If LM scan failed via API, handle RTO logic
+          if (type === 'lm-scan') {
+            handleLMScanFailure(order);
+          }
+        }
+        closeScanModal();
+        renderMM();
+        renderLM();
+      })
+      .catch(err => {
+        showToast(`Error: ${err.message}`, 'error');
+        // If LM scan failed via API error, handle RTO logic
+        if (type === 'lm-scan') {
+          handleLMScanFailure(order);
+        }
+        closeScanModal();
+        renderMM();
+        renderLM();
+      });
+    }
+  }
+
+  function handleLMScanFailure(lmOrder) {
+    const refNumber = lmOrder.payload.referenceNumber;
+    
+    // Find and remove the failed LM order
+    const lmIndex = lmOrders.findIndex(o => o.id === lmOrder.id);
+    if (lmIndex >= 0) {
+      lmOrders.splice(lmIndex, 1);
+    }
+    
+    // Find the corresponding MM order and update status to RTO
+    const mmOrder = mmOrders.find(o => o.payload.referenceNumber === refNumber);
+    if (mmOrder) {
+      mmOrder.status = 'rto';
+      showToast('⚠️ Order moved to RTO (Return To Origin)');
+    }
+  }
+
+  function deliverOrder(orderId) {
+    const order = lmOrders.find(o => o.id === orderId);
+    if (!order) return;
+    
+    order.status = 'delivered';
+    showToast('✓ Order delivered successfully');
+    renderLM();
+  }
+
+  function syncMMOrder(orderId) {
+    const order = mmOrders.find(o => o.id === orderId);
+    if (!order) return;
+    
+    // Initialize syncClicks if not present
+    if (!order.syncClicks) order.syncClicks = 0;
+    
+    order.syncClicks++;
+    const remaining = 3 - order.syncClicks;
+    
+    if (remaining > 0) {
+      showToast(`🔄 Synced (${order.syncClicks}/3 - ${remaining} remaining)`);
+    } else {
+      order.status = 'closed';
+      showToast('✓ Order synchronized and closed');
+    }
+    
+    renderMM();
+  }
+
+  function submitLMOrder(orderId) {
+    const order = lmOrders.find(o => o.id === orderId);
+    
+    if (!order) return;
+    
+    if (demoMode) {
+      order.status = 'created';
+      showToast('✓ Last-Mile order created successfully (Demo)');
+      renderLM();
+      return;
+    }
+
+    const payload = {
+      orderNumber: order.payload.orderNumber,
+      referenceNumber: order.payload.referenceNumber,
+      origin: order.payload.origin,
+      destination: order.payload.destination,
+      timestamps: order.payload.timestamps,
+      shipmentDetails: order.payload.shipmentDetails
+    };
+
+    showToast('📤 Submitting Last-Mile order to backend...', 'warning');
+    
+    fetch('https://lvworkflow.app.n8n.cloud/webhook/create-lmorder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success || data.message?.includes('successful')) {
+        order.status = 'created';
+        showToast('✓ Last-Mile order submitted successfully');
+      } else {
+        showToast(data.message || 'Failed to create order', 'error');
+      }
+      renderLM();
+    })
+    .catch(err => {
+      showToast(`Error: ${err.message}`, 'error');
+    });
+  }
+
+  function toggleJson(orderId, orderType) {
+    const list = orderType === 'mm' ? mmOrders : lmOrders;
+    const order = list.find(o => o.id === orderId);
+    if (order) {
+      order.showJson = !order.showJson;
+      orderType === 'mm' ? renderMM() : renderLM();
+    }
+  }
+
+  function statusBadge(status, type) {
+    const map = {
+      mm: {
+        'in-transit': ['📦 IN-TRANSIT','#f59e0b','rgba(245,158,11,0.08)','#78350f'],
+        reachedAtHub: ['✓ REACHED AT HUB','#f59e0b','rgba(245,158,11,0.08)','#78350f'],
+        closed: ['✓ CLOSED','#22c55e','rgba(34,197,94,0.08)','#14532d'],
+        rto: ['🔄 RTO','#ef4444','rgba(239,68,68,0.08)','#7f1d1d']
+      },
+      lm: {
+        draft: ['PENDING SCAN','#60a5fa','rgba(96,165,250,0.08)','#1e3a5f'],
+        scanned: ['✓ SCANNED','#22c55e','rgba(34,197,94,0.08)','#14532d'],
+        created: ['✓ CREATED','#22c55e','rgba(34,197,94,0.12)','#14532d'],
+        delivered: ['🚚 DELIVERED','#10b981','rgba(16,185,129,0.08)','#064e3b']
+      }
+    };
+    const statusMap = type === 'mm' ? map.mm : map.lm;
+    const [label,color,bg,border] = statusMap[status] || statusMap.draft;
+    return `<span style="font-family:monospace;font-size:9px;padding:4px 9px;border-radius:6px;border:1px solid ${border};background:${bg};color:${color};white-space:nowrap;">${label}</span>`;
+  }
+
+  function renderMM() {
+    const container = document.getElementById('sf-mm-cards');
+    const mmCount = mmOrders.length;
+    const mmDraft = mmOrders.filter(o => o.status === 'in-transit').length;
+    
+    document.getElementById('sf-mm-title').innerHTML = `Orders <span style="color:#f59e0b;">(${mmCount})</span>`;
+    document.getElementById('sf-order-count').innerHTML = 
+      `MM: <span style="color:#f59e0b">${mmCount}</span> total · <span style="color:${mmDraft>0?'#f59e0b':'#475569'}">${mmDraft} pending</span> | ` +
+      `LM: <span style="color:#22c55e">${lmOrders.length}</span> total · <span style="color:${lmOrders.filter(o=>o.status==='draft').length>0?'#22c55e':'#475569'}">${lmOrders.filter(o=>o.status==='draft').length} pending</span>`;
+
+    container.innerHTML = mmOrders.map((o, i) => {
+      const ref = o.payload.referenceNumber;
+      const borderColor = o.status === 'rto' ? '#ef4444' : '#f59e0b';
+      return `
+      <div style="background:#0d1628;border:1px solid #1e2d4a;border-left:4px solid ${borderColor};border-radius:16px;padding:18px 20px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px;">
+          <div style="flex:1;min-width:0;">
+            <div style="font-family:monospace;font-size:10px;color:#f59e0b;letter-spacing:1px;margin-bottom:4px;">${ref}</div>
+            <div style="font-weight:600;font-size:14px;color:#f1f5f9;">${o.payload.origin.city} <span style="color:#475569">→</span> ${o.payload.destination.city}</div>
+            <div style="font-family:monospace;font-size:9px;color:#475569;margin-top:3px;">${o.payload.shipmentDetails.totalWeight}${o.payload.shipmentDetails.unit}</div>
+          </div>
+          ${statusBadge(o.status, 'mm')}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button onclick="toggleJson(${o.id}, 'mm')" style="font-family:monospace;font-size:11px;color:#475569;border:1px solid #1e2d4a;padding:8px 14px;border-radius:7px;background:transparent;letter-spacing:1px;cursor:pointer;">${o.showJson?'▲ hide':'▼ payload'}</button>
+          ${o.status==='in-transit' ? `<button onclick="openScanModal('mm-scan', ${o.id}, 'mm')" style="font-family:monospace;font-size:11px;color:#f59e0b;border:1px solid rgba(245,158,11,0.3);padding:8px 14px;border-radius:7px;background:rgba(245,158,11,0.06);cursor:pointer;">🚚 scan</button>` : ''}
+          ${o.status==='reachedAtHub' ? `<button onclick="syncMMOrder(${o.id})" style="font-family:monospace;font-size:11px;color:#22c55e;border:1px solid rgba(34,197,94,0.3);padding:8px 14px;border-radius:7px;background:rgba(34,197,94,0.06);cursor:pointer;font-weight:600;">🔄 SYNC</button>` : ''}
+        </div>
+        ${o.showJson ? `<pre style="margin-top:10px;background:#050810;border:1px solid #1e2d4a;border-radius:10px;padding:12px 14px;font-family:monospace;font-size:11px;color:#a0aec0;overflow:auto;max-height:200px;line-height:1.6;">${JSON.stringify(o.payload,null,2)}</pre>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  function renderLM() {
+    const container = document.getElementById('sf-lm-cards');
+    const lmCount = lmOrders.length;
+    const lmDraft = lmOrders.filter(o => o.status === 'draft').length;
+    
+    document.getElementById('sf-lm-title').innerHTML = `Orders <span style="color:#22c55e;">(${lmCount})</span>`;
+    document.getElementById('sf-order-count').innerHTML = 
+      `MM: <span style="color:#f59e0b">${mmOrders.length}</span> total · <span style="color:${mmOrders.filter(o=>o.status==='draft').length>0?'#f59e0b':'#475569'}">${mmOrders.filter(o=>o.status==='draft').length} pending</span> | ` +
+      `LM: <span style="color:#22c55e">${lmCount}</span> total · <span style="color:${lmDraft>0?'#22c55e':'#475569'}">${lmDraft} pending</span>`;
+
+    container.innerHTML = lmOrders.map((o, i) => {
+      const ref = o.payload.referenceNumber;
+      const isMigrated = o.sourceType === 'from-mm-scan';
+      return `
+      <div style="background:#0d1628;border:1px solid #1e2d4a;border-left:4px solid ${o.status==='created'?'#22c55e':'#60a5fa'};border-radius:16px;padding:18px 20px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px;">
+          <div style="flex:1;min-width:0;">
+            <div style="font-family:monospace;font-size:10px;color:#22c55e;letter-spacing:1px;margin-bottom:4px;">${ref}${isMigrated?' (from MM)':''}</div>
+            <div style="font-weight:600;font-size:14px;color:#f1f5f9;">${o.payload.origin.city} <span style="color:#475569">→</span> ${o.payload.destination.city}</div>
+            <div style="font-family:monospace;font-size:9px;color:#475569;margin-top:3px;">${o.payload.shipmentDetails.totalWeight}${o.payload.shipmentDetails.unit}</div>
+          </div>
+          ${statusBadge(o.status, 'lm')}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button onclick="toggleJson(${o.id}, 'lm')" style="font-family:monospace;font-size:11px;color:#475569;border:1px solid #1e2d4a;padding:8px 14px;border-radius:7px;background:transparent;letter-spacing:1px;cursor:pointer;">${o.showJson?'▲ hide':'▼ payload'}</button>
+          ${o.status==='draft' ? `<button onclick="openScanModal('lm-scan', ${o.id}, 'lm')" style="font-family:monospace;font-size:11px;color:#60a5fa;border:1px solid rgba(96,165,250,0.3);padding:8px 14px;border-radius:7px;background:rgba(96,165,250,0.06);cursor:pointer;">🛵 scan</button>` : ''}
+          ${o.status==='scanned' && !o.isNew ? `<button onclick="submitLMOrder(${o.id})" style="font-family:monospace;font-size:11px;color:#22c55e;border:1px solid rgba(34,197,94,0.3);padding:8px 14px;border-radius:7px;background:rgba(34,197,94,0.06);cursor:pointer;">→ create order</button>` : ''}
+          ${o.status==='created' ? `<button onclick="deliverOrder(${o.id})" style="font-family:monospace;font-size:11px;color:#10b981;border:1px solid rgba(16,185,129,0.3);padding:8px 14px;border-radius:7px;background:rgba(16,185,129,0.06);cursor:pointer;">→ deliver</button>` : ''}
+          ${o.status==='delivered' ? `<span style="font-family:monospace;font-size:11px;color:#10b981;padding:8px 12px;">✓ Delivered</span>` : ''}
+        </div>
+        ${o.showJson ? `<pre style="margin-top:10px;background:#050810;border:1px solid #1e2d4a;border-radius:10px;padding:12px 14px;font-family:monospace;font-size:11px;color:#a0aec0;overflow:auto;max-height:200px;line-height:1.6;">${JSON.stringify(o.payload,null,2)}</pre>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  // Initial render
+  document.getElementById('sf-order-count').innerHTML = 
+    `MM: <span style="color:#f59e0b">0</span> total · <span style="color:#475569">0 pending</span> | ` +
+    `LM: <span style="color:#22c55e">0</span> total · <span style="color:#475569">0 pending</span>`;
+</script>
+
+</body>
+</html>
